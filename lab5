@@ -1,0 +1,247 @@
+import mysql.connector
+
+mydb = mysql.connector.connect(
+host="localhost",
+user="root",
+password="admin",
+database='lab5'
+)
+
+mycursor = mydb.cursor(dictionary=True)
+
+# mycursor.execute("CREATE DATABASE lab5")
+# print("Database created successfully")
+# mydb.close()
+
+# mycursor.execute("""
+# CREATE TABLE IF NOT EXISTS Student (
+# StudentID INT PRIMARY KEY,
+# Name VARCHAR(50),
+# Major VARCHAR(50),
+# Gpa DECIMAL(3,2),
+# Courses VARCHAR(200) DEFAULT NULL
+# )
+# """)
+# print("Student table created successfully!")
+# #
+# mycursor.execute("""
+# CREATE TABLE IF NOT EXISTS Faculty (
+# StudentID INT PRIMARY KEY,
+# Name VARCHAR(50),
+# Department VARCHAR(50),
+# T_Courses VARCHAR(200) DEFAULT NULL
+# )
+# """)
+# print("Faculty table created successfully!")
+
+
+
+students = []
+teachers = []
+mycursor.execute("SELECT StudentID, name FROM Student")
+for row in mycursor.fetchall():
+    students.append(f"{row["StudentID"]} - {row["name"]}")
+
+mycursor.execute("SELECT StudentID, name FROM Faculty")
+for row in mycursor.fetchall():
+    teachers.append(f"{row["StudentID"]} - {row["name"]}")
+
+def db_add_student(values):
+    sql = "INSERT INTO Student VALUES (%s, %s, %s, %s, %s)"
+    mycursor.execute(sql, values)
+    mydb.commit()
+    students.append(f"{values[0]} - {values[1]}")
+    print("Record inserted successfully!")
+
+
+def db_add_faculty(values):
+    sql = "INSERT INTO Faculty VALUES (%s, %s, %s, %s)"
+    mycursor.execute(sql, values)
+    teachers.append(f"{values[0]} - {values[1]}")
+    mydb.commit()
+
+    print("Record inserted successfully!")
+
+def update_student_courses(new_class, id):
+    mycursor.execute(f"SELECT courses FROM Student WHERE StudentId = {id}")
+    for row in mycursor.fetchall():
+        item = row['courses'].split(",")
+        item.append(new_class)
+    sql = """
+    UPDATE Student
+    SET Courses = %s
+    WHERE StudentID = %s
+    """
+    value = (",".join(item))
+    mycursor.execute(sql, (value, id))
+    mydb.commit()
+    print("Record updated!")
+
+def update_faculty_courses(new_class, id):
+    mycursor.execute(f"SELECT t_courses FROM Faculty WHERE StudentId = {id}")
+    for row in mycursor.fetchall():
+        item = row['t_courses'].split(",")
+        item.append(new_class)
+    sql = """
+    UPDATE Faculty
+    SET T_Courses = %s
+    WHERE StudentID = %s
+    """
+    value = (",".join(item))
+    mycursor.execute(sql, (value, id))
+    mydb.commit()
+    print("Record updated!")
+
+def show_student(id):
+    mycursor.execute(f"SELECT * FROM Student WHERE StudentID = {id}")
+    for row in mycursor.fetchall():
+        id = row['StudentID']
+        name = row['Name']
+        major = row['Major']
+        gpa = row['Gpa']
+        courses = row['Courses'].split(",")
+    return id, name, major, gpa, courses
+
+def show_faculty(id):
+    mycursor.execute(f"SELECT * FROM Faculty WHERE StudentID = {id}")
+    for row in mycursor.fetchall():
+        id = row['StudentID']
+        name = row['Name']
+        department = row['Department']
+        courses = row['T_Courses'].split(",")
+    return id, name, department, courses
+
+class Student_Master():
+    def __init__(self):
+        self.stu_id = stud_id
+        self.stu_name = ""
+        self.stu_major = ""
+        self.stu_courses = []
+        self.stu_cgpa = ''
+
+    def create_student(self):
+        self.stu_name = input("Enter new student's name: ")
+        self.stu_major = input(f"Enter {self.stu_name}"'s major: ')
+        self.stu_cgpa = input(f"Enter {self.stu_name}'s gpa: ")
+        values = (self.stu_id, self.stu_name, self.stu_major, self.stu_cgpa,"")
+        return values
+
+
+
+class Faculty_Master():
+    def __init__(self):
+        self.fac_id = fac_id
+        self.fac_name = ''
+        self.fac_department = ''
+        self.fac_teaches_courses = []
+
+    def create_faculty(self):
+        self.fac_name = input("Enter new faculty's name: ")
+        self.fac_department = input("Enter new faculty's department: ")
+        values = (self.fac_id, self.fac_name, self.fac_department, ", ".join(self.fac_teaches_courses))
+        return values
+
+    def add_course(self):
+        new_class = input(f"Enter new teaching class for {self.fac_name}")
+        update_faculty_courses(new_class, self.fac_id)
+
+while True:
+    query = "SELECT StudentID FROM Student ORDER BY StudentID DESC LIMIT 1"
+    mycursor.execute(query)
+    try:
+        stud_id = int(mycursor.fetchone()['StudentID']) + 1
+    except:
+        stud_id = 1
+
+    query = "SELECT StudentID FROM Faculty ORDER BY StudentID DESC LIMIT 1"
+    mycursor.execute(query)
+    try:
+        fac_id = int(mycursor.fetchone()['StudentID']) + 1
+    except:
+        fac_id = 1
+    print("Welcome to Dauren's College CRM: ")
+    print("Menu: ")
+    print("1 - Display Student")
+    print("2 - Display Faculty")
+    print("3 - Add Student")
+    print("4 - Add Faculty")
+    print("5 - Add Course for Students")
+    print("6 - Add Course for Faculty")
+    print("0 - Exit")
+    try:
+        action = int(input("Choose your action: "))
+        while True:
+            if action == 1:
+                print("You chose 'Display Student")
+                for name in students:
+                    print(name)
+                try:
+                    stud_id_chose = int(input("Enter student's id that you want to dispay: "))
+                    student_info = show_student(stud_id_chose)
+                    if student_info == None:
+                        print("No students in Database!")
+                        break
+                    print(f"ID: {student_info[0]} - {student_info[1]}, Major: {student_info[2]}, GPA: {student_info[3]}")
+                    if student_info[4] == "":
+                        print("No classes assigned!")
+                        break
+                    else:
+                        print(f"Classes: {student_info[4]}")
+                        break
+                except:
+                    print("Wrong id, try again!")
+            elif action == 2:
+                print("You chose 'Display Faculty")
+                for name in teachers:
+                    print(name)
+                try:
+                    fac_id_chose = int(input("Enter faculty's id that you want to display: "))
+                    fac_info = show_faculty(fac_id_chose)
+                    print(f"ID: {fac_info[0]} - {fac_info[1]}, Department: {fac_info[2]}")
+                    if fac_info[3] == "":
+                        print("No teaching classes assigned!")
+                        break
+                    else:
+                        print(f"Classes: {fac_info[3]}")
+                        break
+                except Exception as e:
+                    print(f"An error occurred: {e}")
+            elif action == 3:
+                print("You chose 'Add Student'")
+                new_student = Student_Master()
+                db_query = new_student.create_student()
+                db_add_student(db_query)
+                break
+
+            elif action == 4:
+                print("You chose 'Add Faculty'")
+                new_faculty = Faculty_Master()
+                db_query = new_faculty.create_faculty()
+                db_add_faculty(db_query)
+                break
+
+            elif action == 5:
+                print("You chose 'Add course for Student: ")
+                for name in students:
+                    print(name)
+                add_id = int(input("Enter ID of the Student you want to add course for: "))
+                new_class = input(f"Enter new class: ")
+                update_student_courses(new_class, add_id)
+                break
+
+            elif action == 6:
+                print("You chose 'Add course for Faculty: ")
+                for name in teachers:
+                    print(name)
+                add_id = int(input("Enter ID of the Faculty you want tp add course for: "))
+                new_class = input(f"Enter new class: ")
+                update_faculty_courses(new_class, add_id)
+                break
+
+            elif action == 7:
+                print("Thanks you for choosing us!")
+                exit()
+
+
+    except:
+        print("Unknown command, try again!")
