@@ -1,0 +1,26 @@
+import pandas as pd
+import matplotlib.pyplot as plt
+import numpy as np
+
+df = pd.read_csv("data01.csv")
+
+med_house_value = df['median_house_value'].median()
+print(med_house_value)
+
+total_room_value = df['total_rooms'].median()
+print(total_room_value)
+for val in df.index:
+  if df.loc[val, "total_rooms"] <500:
+    df.loc[val,"total_rooms"] = total_room_value
+
+
+rows_age = df[df['housing_median_age'] < 25]
+pd.set_option('display.max_rows', None)
+display(rows_age)
+
+myhousing_median_age = np.array(df['housing_median_age'])
+mymedian_income = np.array(df['median_income'])
+plt.scatter(myhousing_median_age, mymedian_income)
+plt.show()
+
+
