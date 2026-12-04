@@ -21,6 +21,9 @@ display(rows_age)
 myhousing_median_age = np.array(df['housing_median_age'])
 mymedian_income = np.array(df['median_income'])
 plt.scatter(myhousing_median_age, mymedian_income)
+plt.xlabel('Housing Median Age (years)')
+plt.ylabel('Median Income')
+plt.title('Median Income vs. Housing Median Age')
 plt.show()
 
 
